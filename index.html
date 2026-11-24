@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servicios Anka</title>
+<style>
+:root{--b:#1d4ed8;--g:#d9dde3}*{box-sizing:border-box}body{font:16px system-ui,sans-serif;margin:0;background:#f1f3f6;color:#111}
+header{background:var(--b);color:#fff;padding:10px 14px;font-weight:700}header small{font-weight:400;margin-left:8px}
+nav{display:flex;position:sticky;top:0;background:#fff;border-bottom:1px solid var(--g);z-index:5}nav button{flex:1;padding:12px;border:0;background:none;font:inherit}nav .on{border-bottom:3px solid var(--b);font-weight:700}
+main{padding:12px;max-width:640px;margin:auto}section{display:none}section.on{display:block}
+label{display:block;margin:10px 0 2px;font-size:13px;color:#555}
+input,select,textarea{width:100%;padding:11px;border:1px solid #b8bec8;border-radius:8px;font:inherit;background:#fff}
+input[type=checkbox]{width:auto}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.p{width:100%;background:var(--b);color:#fff;border:0;border-radius:8px;padding:13px;margin-top:14px;font:700 16px system-ui}.p:disabled{opacity:.5}
+.list{background:#fff;border:1px solid var(--g);border-radius:8px;margin-top:4px;max-height:260px;overflow:auto}.it{padding:10px;border-bottom:1px solid var(--g)}.it small{display:block;color:#666}
+.w{background:#fff7d6;border:1px solid #e0b400;padding:8px;border-radius:8px;margin-top:6px;font-size:14px}
+.bar{height:12px;background:var(--b);border-radius:3px;margin:2px 0 8px}.kpi{background:#fff;border:1px solid var(--g);border-radius:8px;padding:10px;text-align:center;font:700 26px system-ui}.kpi small{display:block;font:13px system-ui;color:#666}
+button.s{padding:6px 10px;margin:6px 6px 0 0;border:1px solid #888;border-radius:6px;background:#fff;font:inherit}
+#t{position:fixed;bottom:16px;left:16px;right:16px;background:#14532d;color:#fff;padding:12px;border-radius:8px;display:none;text-align:center;z-index:8}
+#md{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}#md .box{background:#fff;border-radius:10px;padding:16px;max-width:420px;width:100%}
+</style></head><body><div id=js style="background:#b91c1c;color:#fff;padding:10px;font-size:14px">⚠ El JavaScript de esta página no se está ejecutando (o falló al cargar).</div>
+<header>Servicios Anka v6<small id=st></small><button class=s id=rl style="float:right;margin:0">↻</button></header>
+<div id=lg style="padding:14px"><label id=lul>URL de la implementación (termina en /exec)</label><input id=lu><label>Clave de acceso</label><input id=lk type=password><p id=le style="color:#b91c1c"></p><button class=p id=lb>Entrar</button></div>
+<div id=app style="display:none">
+<nav><button class=on data-s=a>Registrar</button><button data-s=b>Historial</button><button data-s=c>Reportes</button></nav>
+<main>
+<section id=a class=on>
+<label>Cliente (escribe 3-4 letras)</label><input id=cli autocomplete=off><div id=cl class=list hidden></div><div id=cw></div>
+<label>Equipo: placa, últimos dígitos del IMEI o del chip</label><input id=q autocomplete=off>
+<label><input type=checkbox id=sc checked> Buscar solo en equipos del cliente elegido</label>
+<div id=ql class=list hidden></div><div id=qw></div>
+<div class=row><div><label>Fecha</label><input type=date id=fecha></div><div><label>Tipo de servicio</label><select id=tipo></select></div></div>
+<label>Técnico (escribe; si es nuevo se registra)</label><input id=tec autocomplete=off><div id=tl class=list hidden></div><div id=tw></div>
+<div class=row><div><label>Plataforma</label><select id=plat><option value="">--</option><option>SERVER</option><option>REDGPS</option></select></div><div><label>Placa</label><input id=placa></div></div>
+<div class=row><div><label>Tipo de vehículo</label><input id=veh list=lveh></div><div><label>Ciudad</label><input id=ciu list=lciu></div></div>
+<div class=row><div><label>Marca GPS</label><input id=marca></div><div><label>Modelo GPS</label><input id=modelo list=lmod></div></div>
+<label>IMEI / ID</label><input id=imei>
+<div class=row><div><label>Nº de chip</label><input id=chip inputmode=numeric></div><div><label>Marca de chip</label><input id=mchip list=lchip></div></div>
+<label>Pago</label><select id=pago></select>
+<label>Observación</label><textarea id=obs rows=3></textarea>
+<label><input type=checkbox id=mail> Enviar resumen por correo</label>
+<button class=p id=go>Guardar servicio</button>
+</section>
+<section id=b><input id=hq placeholder="Buscar por placa, cliente, técnico, IMEI…"><label><input type=checkbox id=hp> Solo por cobrar</label><div id=hl></div></section>
+<section id=c><div class=row><div><label>Desde</label><input type=date id=d1></div><div><label>Hasta</label><input type=date id=d2></div></div>
+<button class=s data-r=h>Hoy</button><button class=s data-r=m>Este mes</button><button class=s data-r=p>Mes anterior</button><button class=s id=csv>Exportar CSV</button><div id=rr></div></section>
+</main></div>
+<datalist id=lveh></datalist><datalist id=lmod></datalist><datalist id=lchip></datalist><datalist id=lciu></datalist><div id=t></div>
+<div id=md><div class=box><p id=mt></p><div class=row><button class=p id=mn>Cancelar</button><button class=p id=my>Aceptar</button></div></div></div>
+<script>window.onerror=function(m,s,l){var j=document.getElementById("js");if(j){j.style.display="block";j.textContent="⚠ Error en la página: "+m+" (línea "+l+")"}};</script>
+<script>
+document.getElementById('js').style.display='none';
+const $=i=>document.getElementById(i),nn=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,''),
+esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
+iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),
+ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){}},
+HD=['ID','Fecha','Técnico','Cliente','Plataforma','Tipo','Placa','Vehículo','Ciudad','Marca GPS','Modelo GPS','IMEI','Chip','Marca chip','Pago','Observación','Registrado','Estado'],
+DEF={tipos:['Instalación','Desinstalación','Reinstalación','Cambio de chip','Migración','Revisión / reseteo'],pagos:['Por cobrar','Cobrado','No cobrar'],vehiculos:['Camioneta','Moto','Auto','Camión','Furgón','Grúa','Bus','Otro'],ciudades:['Lima','Piura','Sullana','Lurín'],chips:['Claro','Bitel','Movistar','Entel','Alai Secure','Didi']};
+let K=ls('k')||'',D={disp:[],cli:[],L:{},S:[]},R=[];
+let API=ls('api')||''; // modo alojado fuera de Google: pega aquí la URL /exec de tu implementación (ver instrucciones)
+const api=(f,...a)=>API?fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({f:f,k:K,a:a})}).then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.e);return r.d}):new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e.message||String(e)))[f](K,...a));
+// Los alert/confirm/prompt están bloqueados en las apps de Google: usamos un cuadro propio
+const dlg=(m,q)=>new Promise(ok=>{$('mt').innerHTML=esc(m).replace(/\n/g,'<br>');$('mn').hidden=!q;$('md').style.display='flex';$('my').onclick=()=>{$('md').style.display='none';ok(true)};$('mn').onclick=()=>{$('md').style.display='none';ok(false)}}),say=m=>dlg(m,0),ask=m=>dlg(m,1);
+const toast=m=>{const t=$('t');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2800)};
+const opts=(id,a,e)=>$(id).innerHTML=(e?'<option value="">--</option>':'')+(a||[]).map(x=>'<option>'+esc(x)+'</option>').join('');
+const luhn=s=>{let t=0;[...s].reverse().forEach((c,i)=>{let n=+c;if(i%2){n*=2;if(n>9)n-=9}t+=n});return t%10==0};
+const toks=v=>String(v).split(/\s+/).map(nn).filter(Boolean),hit=(s,t)=>{const n=nn(s);return t.every(x=>n.includes(x))},
+tcase=s=>s.trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()),
+techs=()=>{const m=new Map();[...D.S.map(s=>s[2]),...(D.L.tecnicos||[])].forEach(t=>{if(t&&!m.has(nn(t)))m.set(nn(t),t)});return[...m.values()]},
+recent=()=>{const m=new Map();D.S.forEach(s=>{if(s[3]&&s[17]!='ANULADO'&&!m.has(nn(s[3])))m.set(nn(s[3]),[s[3],s[4]])});return[...m.values()]};
+const tmo=(p,ms,m)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(m)),ms))]),
+msg=(m,bad)=>{$('le').style.color=bad?'#b91c1c':'#444';$('le').textContent=m};
+async function init(){
+ if(!K){$('st').textContent='';$('lg').style.display='block';$('app').style.display='none';return}
+ $('lg').style.display='block';$('app').style.display='none';$('lb').disabled=true;msg('Conectando con el servidor…');
+ try{await tmo(api('ping'),20000,'El servidor no respondió en 20 segundos. Abre el enlace en una ventana normal (no incógnito) con una sola cuenta de Google iniciada, y revisa que la implementación tenga Acceso: Cualquier persona.');
+  msg('Servidor conectado. Leyendo la hoja…');
+  const d=await tmo(api('datos'),90000,'La hoja tardó demasiado en responder.');
+  if(!d||!d.cli)throw new Error('El servidor no devolvió datos');D=d;ls('k',K);setup();msg('');$('lg').style.display='none';$('app').style.display='block';$('st').textContent='✓ '+D.cli.length+' clientes · '+D.disp.length+' equipos'}
+ catch(e){const m=e.message||String(e);$('st').textContent='';msg('No se pudo cargar: '+m,1);if(/fetch|Load failed|NetworkError/i.test(m))msg('No se pudo conectar. Revisa la URL y que la implementación tenga Acceso: Cualquier persona. ('+m+')',1);if(/Clave/.test(m)){ls('k','');K=''}}
+ $('lb').disabled=false}
+function setup(){const L=D.L=Object.assign({},DEF,Object.fromEntries(Object.entries(D.L||{}).filter(([k,v])=>v&&v.length)));
+ D.S.sort((a,b)=>b[1].localeCompare(a[1])||String(b[16]).localeCompare(String(a[16])));
+ opts('tipo',L.tipos,1);opts('pago',L.pagos);
+ [['lveh','vehiculos'],['lmod','modelos'],['lchip','chips'],['lciu','ciudades']].forEach(([i,k])=>$(i).innerHTML=(L[k]||[]).map(x=>'<option value="'+esc(x)+'">').join(''));
+ $('fecha').value=iso(new Date());const n=new Date();$('d1').value=iso(new Date(n.getFullYear(),n.getMonth(),1));$('d2').value=iso(n);hist();rep()}
+$('lb').onclick=()=>{K=$('lk').value.trim();if(typeof google==='undefined'){API=$('lu').value.trim();if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(API))return msg('Pega la URL completa de la implementación (https://script.google.com/…/exec)',1);ls('api',API)}init()};$('rl').onclick=init;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.s).classList.add('on')});
+// lista de sugerencias genérica
+function sug(i,b,src,fn,note){const f=()=>{const m=src(toks($(i).value)).slice(0,8);$(b).hidden=!m.length;$(b).innerHTML=m.map((x,j)=>`<div class=it data-i=${j}>${esc(x[0])}<small>${esc(x[1]||'')}</small></div>`).join('');$(b).onclick=e=>{const y=e.target.closest('.it');if(y){fn(m[y.dataset.i]);$(b).hidden=true}};note()};
+ $(i).oninput=$(i).onfocus=f;$(i).onblur=()=>setTimeout(()=>$(b).hidden=true,250)}
+// --- cliente
+const cex=()=>D.cli.find(c=>nn(c[0])===nn($('cli').value));
+function setCli(c){$('cli').value=c[0];$('plat').value=c[1];cw();sq()}
+function cw(){$('cw').innerHTML=nn($('cli').value)&&!cex()&&!D.cli.some(c=>hit(c[0],toks($('cli').value)))?'<div class=w>⚠ Ese cliente no existe. Al guardar se registrará como <b>cliente nuevo</b>. Elige su plataforma abajo.</div>':''}
+sug('cli','cl',t=>t.length?D.cli.filter(c=>hit(c[0],t)):recent(),setCli,()=>{cw();sq()});
+// --- técnico
+const tex=()=>techs().find(t=>nn(t)===nn($('tec').value));
+function tw(){$('tw').innerHTML=nn($('tec').value)&&!tex()&&!techs().some(x=>hit(x,toks($('tec').value)))?'<div class=w>⚠ Técnico nuevo: se registrará como «'+esc(tcase($('tec').value))+'» al guardar.</div>':''}
+sug('tec','tl',t=>(t.length?techs().filter(x=>hit(x,t)):techs()).map(x=>[x,'']),x=>{$('tec').value=x[0];tw()},tw);
+// --- equipo
+function sq(){const q=nn($('q').value),c=nn($('cli').value),ce=c&&cex(),sc=$('sc').checked;let m=[];
+ if(q.length>=2){m=D.disp.filter(d=>nn(d[1]).includes(q)||nn(d[0]).endsWith(q)||nn(d[5]).endsWith(q));if(ce&&sc)m=m.filter(d=>nn(d[2])===c)}
+ else if(ce)m=D.disp.filter(d=>nn(d[2])===c);
+ const tot=m.length;m=m.slice(0,25);$('ql').hidden=!m.length;
+ $('ql').innerHTML=m.map((d,i)=>`<div class=it data-i=${i}><b>${esc(d[1]||'sin placa')}</b> · ${esc(d[3]+' '+d[4])}<small>IMEI ${esc(d[0])}</small><small>${esc(d[2])} · ${esc(d[7])}${d[5]?' · chip '+esc(d[5]):''}</small></div>`).join('');
+ $('ql').onclick=e=>{const x=e.target.closest('.it');if(x)pick(m[x.dataset.i])};
+ $('qw').innerHTML=q.length>=2?(!tot?'<div class=w>⚠ No hay equipos con eso'+(ce&&sc?' en este cliente (desmarca la casilla para buscar en todos)':'')+'. Si es nuevo, llena los datos abajo y se registrará como <b>equipo nuevo</b>.</div>':tot>1?'<div class=w>'+tot+' coincidencias: toca la correcta.</div>':''):(m.length?'<small>Equipos de este cliente ('+tot+'). Toca uno o escribe placa/IMEI.</small>':'')}
+$('q').oninput=$('q').onfocus=sq;$('sc').onchange=sq;
+function pick(d){$('imei').value=d[0];$('placa').value=d[1];$('marca').value=d[3];$('modelo').value=d[4];$('chip').value=d[5];$('mchip').value=d[6];
+ const cur=nn($('cli').value);if(!cur)setCli([d[2],d[7]]);else if(!$('plat').value)$('plat').value=d[7];
+ $('ql').hidden=true;$('q').value='';
+ $('qw').innerHTML=cur&&nn(d[2])!==cur?'<div class=w>⚠ Este equipo figura a nombre de <b>'+esc(d[2])+'</b>. Si es traslado o reinstalación, está bien.</div>':''}
+$('placa').onblur=()=>{let p=$('placa').value.toUpperCase().replace(/\s/g,'');if(/^[A-Z0-9]{3}\d{3}$/.test(p))p=p.slice(0,3)+'-'+p.slice(3);$('placa').value=p};
+// --- guardar
+$('go').onclick=async()=>{const v=i=>$(i).value.trim(),te=tex(),o={fecha:v('fecha'),tecnico:te||tcase(v('tec')),cliente:cex()?cex()[0]:v('cli'),plataforma:v('plat'),tipo:v('tipo'),placa:v('placa').toUpperCase(),vehiculo:v('veh'),ciudad:v('ciu'),marca:v('marca'),modelo:v('modelo'),imei:v('imei'),chip:v('chip'),marcachip:v('mchip'),pago:v('pago'),obs:v('obs'),mail:$('mail').checked},e=[],w=[];
+ if(!o.cliente)e.push('Falta el cliente');if(!o.tipo)e.push('Falta el tipo de servicio');if(!o.tecnico)e.push('Falta el técnico');if(!o.plataforma)e.push('Falta la plataforma');if(!o.placa&&!o.imei)e.push('Indica la placa o el IMEI');
+ if(e.length)return say(e.join('\n'));
+ if(/^\d+$/.test(o.imei)&&(o.imei.length!=15||!luhn(o.imei)))w.push('El IMEI no parece válido (deben ser 15 dígitos).');
+ if(o.chip&&!/^9\d{8}$/.test(o.chip))w.push('El número de chip no tiene 9 dígitos.');
+ if(o.placa&&!/^([A-Z0-9]{3}-\d{3}|\d{4}-[A-Z]{2})$/.test(o.placa))w.push('La placa tiene un formato poco común.');
+ if(o.placa&&D.S.some(s=>s[17]!='ANULADO'&&s[1]==o.fecha&&s[5]==o.tipo&&nn(s[6])==nn(o.placa)))w.push('Ya hay un servicio igual para esa placa en esa fecha.');
+ if(w.length&&!await ask(w.join('\n')+'\n\n¿Guardar de todos modos?'))return;
+ if(!cex()&&!await ask('«'+o.cliente+'» es un cliente NUEVO. ¿Registrarlo?'))return;
+ if(!te&&!await ask('«'+o.tecnico+'» es un técnico NUEVO. ¿Registrarlo?'))return;
+ $('go').disabled=true;
+ try{const r=await api('guardar',o);
+  D.S.unshift([r.id,o.fecha,r.tecnico,r.cliente,o.plataforma,o.tipo,o.placa,o.vehiculo,o.ciudad,o.marca,o.modelo,o.imei,o.chip,o.marcachip,o.pago,o.obs,'~','OK']);
+  if(r.nc)D.cli.push([r.cliente,o.plataforma]);if(r.nt)(D.L.tecnicos=D.L.tecnicos||[]).push(r.tecnico);
+  const dv=[o.imei,o.placa,r.cliente,o.marca,o.modelo,o.chip,o.marcachip,o.plataforma],i=D.disp.findIndex(d=>o.imei&&d[0]===o.imei);
+  if(i<0)D.disp.push(dv);else if(o.tipo!=='Desinstalación')D.disp[i]=dv;
+  ['cli','q','placa','veh','marca','modelo','imei','chip','mchip','ciu','obs'].forEach(x=>$(x).value='');$('plat').value='';$('cw').innerHTML=$('qw').innerHTML=$('ql').innerHTML='';$('ql').hidden=true;
+  toast('Servicio guardado'+(r.nc?' · cliente nuevo':'')+(r.nt?' · técnico nuevo':'')+(r.nd?' · equipo nuevo':''));hist();
+ }catch(x){say('No se guardó: '+(x.message||x))}$('go').disabled=false};
+// --- historial
+function hist(){const q=nn($('hq').value),p=$('hp').checked;
+ $('hl').innerHTML=D.S.filter(s=>(!q||nn(s.join(' ')).includes(q))&&(!p||s[14]=='Por cobrar')).slice(0,60).map(s=>{const x=s[17]=='ANULADO';
+  return `<div class=it style="${x?'opacity:.45':''}"><b>${esc(s[1])} · ${esc(s[5])}</b><br>${esc(s[6]||s[11])} · ${esc(s[3])}<small>${esc(s[2])} · ${esc(s[14])}${x?' · ANULADO':''}</small>`+(x?'':(s[14]=='Cobrado'?'':`<button class=s data-i=${s[0]} data-a=c>Marcar cobrado</button>`)+`<button class=s data-i=${s[0]} data-a=x>Anular</button>`)+'</div>'}).join('')||'<p>Sin registros</p>'}
+$('hq').oninput=$('hp').onchange=hist;
+$('hl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const s=D.S.find(x=>x[0]==b.dataset.i);
+ try{if(b.dataset.a=='c'){await api('campo',s[0],'Pago','Cobrado');s[14]='Cobrado'}else if(await ask('¿Anular este servicio?')){await api('campo',s[0],'Estado','ANULADO');s[17]='ANULADO'}hist()}catch(x){say(x.message||x)}};
+// --- reportes
+async function rep(){try{R=(await api('servicios',$('d1').value,$('d2').value)).filter(s=>s[17]!='ANULADO')}catch(e){return say(e.message||e)}
+ const by=i=>{const m={};R.forEach(s=>{const k=s[i]||'(vacío)';m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,10)},
+ bars=(t,i)=>{const a=by(i),mx=a.length?a[0][1]:1;return '<h4>'+t+'</h4>'+a.map(([k,v])=>`<div>${esc(k)} <b>${v}</b><div class=bar style="width:${v/mx*100}%"></div></div>`).join('')},
+ c=x=>R.filter(s=>s[14]==x).length;
+ $('rr').innerHTML=`<div class=row style="margin-top:10px"><div class=kpi>${R.length}<small>servicios</small></div><div class=kpi>${c('Cobrado')}<small>cobrados</small></div><div class=kpi>${c('Por cobrar')}<small>por cobrar</small></div></div>`+bars('Por tipo de servicio',5)+bars('Por técnico',2)+bars('Por cliente (top 10)',3)+bars('Por plataforma',4)+bars('Por ciudad',8)}
+$('d1').onchange=$('d2').onchange=rep;
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const n=new Date(),r=b.dataset.r;
+ if(r=='h')$('d1').value=$('d2').value=iso(n);else if(r=='m'){$('d1').value=iso(new Date(n.getFullYear(),n.getMonth(),1));$('d2').value=iso(n)}else{$('d1').value=iso(new Date(n.getFullYear(),n.getMonth()-1,1));$('d2').value=iso(new Date(n.getFullYear(),n.getMonth(),0))}rep()});
+$('csv').onclick=()=>{const t=[HD,...R].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='servicios_'+$('d1').value+'_a_'+$('d2').value+'.csv';a.click()};
+if(typeof google!=='undefined')$('lu').style.display=$('lul').style.display='none';else $('lu').value=API;
+if(typeof google==='undefined'&&!API)K='';init();
+</script></body></html>
