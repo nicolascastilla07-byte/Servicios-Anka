@@ -105,7 +105,7 @@ function sq(){const q=nn($('q').value),c=nn($('cli').value),ce=c&&cex(),sc=$('sc
  $('qw').innerHTML=q.length>=2?(!tot?'<div class=w>⚠ No hay equipos con eso'+(ce&&sc?' en este cliente (desmarca la casilla para buscar en todos)':'')+'. Si es nuevo, llena los datos abajo y se registrará como <b>equipo nuevo</b>.</div>':tot>1?'<div class=w>'+tot+' coincidencias: toca la correcta.</div>':''):(m.length?'<small>Equipos de este cliente ('+tot+'). Toca uno o escribe placa/IMEI.</small>':'')}
 $('q').oninput=$('q').onfocus=sq;$('sc').onchange=sq;
 function pick(d){$('imei').value=d[0];$('placa').value=d[1];$('marca').value=d[3];$('modelo').value=d[4];$('chip').value=d[5];$('mchip').value=d[6];
- const cur=nn($('cli').value);if(!cur)setCli([d[2],d[7]]);else if(!$('plat').value)$('plat').value=d[7];
+ const cur=nn($('cli').value);if(!cur)setCli([d[2],d[7]]);if(d[7])$('plat').value=d[7];
  $('ql').hidden=true;$('q').value='';
  $('qw').innerHTML=cur&&nn(d[2])!==cur?'<div class=w>⚠ Este equipo figura a nombre de <b>'+esc(d[2])+'</b>. Si es traslado o reinstalación, está bien.</div>':''}
 $('placa').onblur=()=>{let p=$('placa').value.toUpperCase().replace(/\s/g,'');if(/^[A-Z0-9]{3}\d{3}$/.test(p))p=p.slice(0,3)+'-'+p.slice(3);$('placa').value=p};
