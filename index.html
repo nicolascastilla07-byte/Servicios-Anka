@@ -12,10 +12,11 @@ input[type=checkbox]{width:auto}.row{display:flex;gap:8px}.row>*{flex:1;min-widt
 .w{background:#fff7d6;border:1px solid #e0b400;padding:8px;border-radius:8px;margin-top:6px;font-size:14px}
 .bar{height:12px;background:var(--b);border-radius:3px;margin:2px 0 8px}.kpi{background:#fff;border:1px solid var(--g);border-radius:8px;padding:10px;text-align:center;font:700 26px system-ui}.kpi small{display:block;font:13px system-ui;color:#666}
 button.s{padding:6px 10px;margin:6px 6px 0 0;border:1px solid #888;border-radius:6px;background:#fff;font:inherit}
+.c{display:inline-block;margin:4px 12px 4px 0;font-size:15px;color:#111}
 #t{position:fixed;bottom:16px;left:16px;right:16px;background:#14532d;color:#fff;padding:12px;border-radius:8px;display:none;text-align:center;z-index:8}
 #md{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}#md .box{background:#fff;border-radius:10px;padding:16px;max-width:420px;width:100%}
 </style></head><body><div id=js style="background:#b91c1c;color:#fff;padding:10px;font-size:14px">⚠ El JavaScript de esta página no se está ejecutando (o falló al cargar).</div>
-<header>Servicios Anka v8<small id=st></small><button class=s id=rl style="float:right;margin:0">↻</button></header>
+<header>Servicios Anka v9<small id=st></small><button class=s id=rl style="float:right;margin:0">↻</button></header>
 <div id=lg style="padding:14px"><label id=lul>URL de la implementación (termina en /exec)</label><input id=lu><label>Clave de acceso</label><input id=lk type=password><p id=le style="color:#b91c1c"></p><button class=p id=lb>Entrar</button></div>
 <div id=app style="display:none">
 <nav><button class=on data-s=a>Registrar</button><button data-s=b>Historial</button><button data-s=c>Reportes</button><button data-s=d>Stock</button></nav>
@@ -33,6 +34,7 @@ button.s{padding:6px 10px;margin:6px 6px 0 0;border:1px solid #888;border-radius
 <label>IMEI / ID</label><input id=imei>
 <div class=row><div><label>Nº de chip</label><input id=chip inputmode=numeric></div><div><label>Marca de chip</label><input id=mchip list=lchip></div></div>
 <label>Pago</label><select id=pago></select>
+<label>Adicionales (se instalan con este GPS)</label><div id=ad></div>
 <label>Observación</label><textarea id=obs rows=3></textarea>
 <label><input type=checkbox id=mail> Enviar resumen por correo</label>
 <button class=p id=go>Guardar servicio</button>
@@ -52,8 +54,8 @@ const $=i=>document.getElementById(i),nn=s=>String(s||'').normalize('NFD').repla
 esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
 iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),
 ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){}},
-HD=['ID','Fecha','Técnico','Cliente','Plataforma','Tipo','Placa','Vehículo','Ciudad','Marca GPS','Modelo GPS','IMEI','Chip','Marca chip','Pago','Observación','Registrado','Estado'],
-DEF={tipos:['Instalación','Desinstalación','Reinstalación','Cambio de chip','Migración','Revisión / reseteo'],pagos:['Por cobrar','Cobrado','No cobrar'],vehiculos:['Camioneta','Moto','Auto','Camión','Furgón','Grúa','Bus','Otro'],ciudades:['Lima','Piura','Sullana','Lurín'],chips:['Claro','Bitel','Movistar','Entel','Alai Secure','Didi']};
+HD=['ID','Fecha','Técnico','Cliente','Plataforma','Tipo','Placa','Vehículo','Ciudad','Marca GPS','Modelo GPS','IMEI','Chip','Marca chip','Pago','Observación','Registrado','Estado','Adicionales'],
+DEF={tipos:['Instalación','Desinstalación','Reinstalación','Cambio de chip','Migración','Revisión / reseteo'],pagos:['Por cobrar','Cobrado','No cobrar'],vehiculos:['Camioneta','Moto','Auto','Camión','Furgón','Grúa','Bus','Otro'],ciudades:['Lima','Piura','Sullana','Lurín'],chips:['Claro','Bitel','Movistar','Entel','Alai Secure','Didi'],adicionales:['Pulsador (botón de pánico)','Relay (corte de motor)','Sensor de cajuela','Sensor de combustible','Sensor de puerta']};
 let K=ls('k')||'',D={disp:[],cli:[],L:{},S:[]},R=[];
 let API=ls('api')||''; // modo alojado fuera de Google: pega aquí la URL /exec de tu implementación (ver instrucciones)
 const api=(f,...a)=>API?fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({f:f,k:K,a:a})}).then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.e);return r.d}):new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e.message||String(e)))[f](K,...a));
@@ -79,7 +81,7 @@ async function init(){
  $('lb').disabled=false}
 function setup(){const L=D.L=Object.assign({},DEF,Object.fromEntries(Object.entries(D.L||{}).filter(([k,v])=>v&&v.length)));
  D.S.sort((a,b)=>b[1].localeCompare(a[1])||String(b[16]).localeCompare(String(a[16])));
- opts('tipo',L.tipos,1);opts('pago',L.pagos);
+ opts('tipo',L.tipos,1);opts('pago',L.pagos);$('ad').innerHTML=(L.adicionales||[]).map(x=>'<label class=c><input type=checkbox value="'+esc(x)+'"> '+esc(x)+'</label>').join('');
  [['lveh','vehiculos'],['lmod','modelos'],['lchip','chips'],['lciu','ciudades']].forEach(([i,k])=>$(i).innerHTML=(L[k]||[]).map(x=>'<option value="'+esc(x)+'">').join(''));
  $('fecha').value=iso(new Date());const n=new Date();$('d1').value=iso(new Date(n.getFullYear(),n.getMonth(),1));$('d2').value=iso(n);hist();rep()}
 $('lb').onclick=()=>{K=$('lk').value.trim();if(typeof google==='undefined'){API=$('lu').value.trim();if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(API))return msg('Pega la URL completa de la implementación (https://script.google.com/…/exec)',1);ls('api',API)}init()};$('rl').onclick=init;
@@ -120,7 +122,7 @@ function stock(){const q=toks($('stq').value),a=D.disp.filter(isStock),m=a.filte
  $('stl').innerHTML=m.slice(0,100).map(d=>`<div class=it><b>${esc(d[1]||'sin placa')}</b> · ${esc(d[8]||'')} · ${esc((d[3]+' '+d[4]).trim())}<small>IMEI ${esc(d[0])} · ${esc(d[7])}${d[9]?' · desde '+esc(d[9]):''}${d[5]?' · chip '+esc(d[5]):''}</small></div>`).join('')||'<p>Sin equipos</p>'}
 $('stq').oninput=stock;
 // --- guardar
-$('go').onclick=async()=>{const v=i=>$(i).value.trim(),te=tex(),o={fecha:v('fecha'),tecnico:te||tcase(v('tec')),cliente:cex()?cex()[0]:v('cli'),plataforma:v('plat'),tipo:v('tipo'),placa:v('placa').toUpperCase(),vehiculo:v('veh'),ciudad:v('ciu'),marca:v('marca'),modelo:v('modelo'),imei:v('imei'),chip:v('chip'),marcachip:v('mchip'),pago:v('pago'),obs:v('obs'),mail:$('mail').checked},e=[],w=[];
+$('go').onclick=async()=>{const v=i=>$(i).value.trim(),te=tex(),o={fecha:v('fecha'),tecnico:te||tcase(v('tec')),cliente:cex()?cex()[0]:v('cli'),plataforma:v('plat'),tipo:v('tipo'),placa:v('placa').toUpperCase(),vehiculo:v('veh'),ciudad:v('ciu'),marca:v('marca'),modelo:v('modelo'),imei:v('imei'),chip:v('chip'),marcachip:v('mchip'),pago:v('pago'),obs:v('obs'),adicionales:[...document.querySelectorAll('#ad input:checked')].map(e=>e.value).join('; '),mail:$('mail').checked},e=[],w=[];
  if(!o.cliente)e.push('Falta el cliente');if(!o.tipo)e.push('Falta el tipo de servicio');if(!o.tecnico)e.push('Falta el técnico');if(!o.plataforma)e.push('Falta la plataforma');if(!o.placa&&!o.imei)e.push('Indica la placa o el IMEI');
  if(e.length)return say(e.join('\n'));
  if(/^\d+$/.test(o.imei)&&(o.imei.length!=15||!luhn(o.imei)))w.push('El IMEI no parece válido (deben ser 15 dígitos).');
@@ -132,16 +134,16 @@ $('go').onclick=async()=>{const v=i=>$(i).value.trim(),te=tex(),o={fecha:v('fech
  if(!te&&!await ask('«'+o.tecnico+'» es un técnico NUEVO. ¿Registrarlo?'))return;
  $('go').disabled=true;
  try{const r=await api('guardar',o);
-  D.S.unshift([r.id,o.fecha,r.tecnico,r.cliente,o.plataforma,o.tipo,o.placa,o.vehiculo,o.ciudad,o.marca,o.modelo,o.imei,o.chip,o.marcachip,o.pago,o.obs,'~','OK']);
+  D.S.unshift([r.id,o.fecha,r.tecnico,r.cliente,o.plataforma,o.tipo,o.placa,o.vehiculo,o.ciudad,o.marca,o.modelo,o.imei,o.chip,o.marcachip,o.pago,o.obs,'~','OK',o.adicionales]);
   if(r.nc)D.cli.push([r.cliente,o.plataforma]);if(r.nt)(D.L.tecnicos=D.L.tecnicos||[]).push(r.tecnico);
   if(o.imei){const i=D.disp.findIndex(d=>d[0]===o.imei),dv=devRow(o,i<0?null:D.disp[i],r.cliente);if(i<0)D.disp.push(dv);else D.disp[i]=dv}
-  ['cli','q','placa','veh','marca','modelo','imei','chip','mchip','ciu','obs'].forEach(x=>$(x).value='');$('plat').value='';$('cw').innerHTML=$('qw').innerHTML=$('ql').innerHTML='';$('ql').hidden=true;
+  ['cli','q','placa','veh','marca','modelo','imei','chip','mchip','ciu','obs'].forEach(x=>$(x).value='');$('plat').value='';document.querySelectorAll('#ad input').forEach(e=>e.checked=false);$('cw').innerHTML=$('qw').innerHTML=$('ql').innerHTML='';$('ql').hidden=true;
   toast('Servicio guardado'+(r.hoja?' en «'+r.hoja+'», fila '+r.fila:'')+(r.nc?' · cliente nuevo':'')+(r.nt?' · técnico nuevo':'')+(r.nd?' · equipo nuevo':''));hist();
  }catch(x){say('No se guardó: '+(x.message||x))}$('go').disabled=false};
 // --- historial
 function hist(){const q=nn($('hq').value),p=$('hp').checked;
  $('hl').innerHTML=D.S.filter(s=>(!q||nn(s.join(' ')).includes(q))&&(!p||s[14]=='Por cobrar')).slice(0,60).map(s=>{const x=s[17]=='ANULADO';
-  return `<div class=it style="${x?'opacity:.45':''}"><b>${esc(s[1])} · ${esc(s[5])}</b><br>${esc(s[6]||s[11])} · ${esc(s[3])}<small>${esc(s[2])} · ${esc(s[14])}${x?' · ANULADO':''}</small><small>${esc(String(s[15]).slice(0,90))}</small>`+(x?'':`<button class=s data-i=${s[0]} data-a=${s[14]=='Cobrado'?'u':'c'}>${s[14]=='Cobrado'?'Desmarcar cobrado':'Marcar cobrado'}</button>`)+`<button class=s data-i=${s[0]} data-a=e>Ver / editar</button></div>`}).join('')||'<p>Sin registros</p>'}
+  return `<div class=it style="${x?'opacity:.45':''}"><b>${esc(s[1])} · ${esc(s[5])}</b><br>${esc(s[6]||s[11])} · ${esc(s[3])}<small>${esc(s[2])} · ${esc(s[14])}${x?' · ANULADO':''}</small><small>${esc(String(s[15]).slice(0,90))}</small>${s[18]?'<small>➕ '+esc(s[18])+'</small>':''}`+(x?'':`<button class=s data-i=${s[0]} data-a=${s[14]=='Cobrado'?'u':'c'}>${s[14]=='Cobrado'?'Desmarcar cobrado':'Marcar cobrado'}</button>`)+`<button class=s data-i=${s[0]} data-a=e>Ver / editar</button></div>`}).join('')||'<p>Sin registros</p>'}
 $('hq').oninput=$('hp').onchange=hist;
 $('hl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const s=D.S.find(x=>x[0]==b.dataset.i),a=b.dataset.a;
  if(a=='e')return openEd(s);
@@ -154,20 +156,21 @@ function openEd(s){sel=s;
   if(t=='tipo'||t=='pago'||t=='plat'){const o=t=='tipo'?D.L.tipos:t=='pago'?D.L.pagos:['SERVER','REDGPS','EXTERNA'];f='<select data-c='+i+'>'+[...new Set([...o,s[i]])].map(x=>'<option'+(x==s[i]?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'}
   else if(t=='ta')f='<textarea data-c='+i+' rows=4>'+esc(s[i])+'</textarea>';
   else f='<input data-c='+i+' value="'+esc(s[i])+'"'+(t=='date'?' type=date':'')+'>';
-  return '<label>'+l+'</label>'+f}).join('');
+  return '<label>'+l+'</label>'+f}).join('')+'<label>Adicionales</label><div id=eak>'+[...new Set([...(D.L.adicionales||[]),...String(s[18]||'').split(';').map(x=>x.trim()).filter(Boolean)])].map(x=>'<label class=c><input type=checkbox value="'+esc(x)+'"'+(String(s[18]||'').split(';').map(y=>y.trim()).includes(x)?' checked':'')+'> '+esc(x)+'</label>').join('')+'</div>';
  $('ea').textContent=s[17]=='ANULADO'?'Reactivar':'Anular';$('ed').style.display='block';$('ed').scrollTop=0}
 $('ec').onclick=()=>$('ed').style.display='none';
 $('es').onclick=async()=>{const v=[...document.querySelectorAll('#ef [data-c]')].map(e=>e.value.trim());
  if(!v[0]||!v[1]||!v[2])return say('Fecha, técnico y cliente son obligatorios');
- try{await api('editar',sel[0],v);v.forEach((x,j)=>sel[j+1]=x);$('ed').style.display='none';toast('Cambios guardados');hist()}catch(x){say('No se guardó: '+(x.message||x))}};
+ const ad=[...document.querySelectorAll('#eak input:checked')].map(e=>e.value).join('; ');try{await api('editar',sel[0],[...v,ad]);v.forEach((x,j)=>sel[j+1]=x);sel[18]=ad;$('ed').style.display='none';toast('Cambios guardados');hist()}catch(x){say('No se guardó: '+(x.message||x))}};
 $('ea').onclick=async()=>{const n=sel[17]=='ANULADO'?'OK':'ANULADO';try{await api('campo',sel[0],'Estado',n);sel[17]=n;$('ed').style.display='none';hist()}catch(x){say(x.message||x)}};
 $('ex').onclick=async()=>{if(!await ask('¿Eliminar este servicio de forma definitiva? No se puede deshacer.'))return;try{await api('borrar',sel[0]);D.S=D.S.filter(x=>x!==sel);$('ed').style.display='none';toast('Servicio eliminado');hist()}catch(x){say(x.message||x)}};
 // --- reportes
+function adBars(){const m={};R.forEach(s=>String(s[18]||'').split(';').map(x=>x.trim()).filter(Boolean).forEach(a=>m[a]=(m[a]||0)+1));const a=Object.entries(m).sort((x,y)=>y[1]-x[1]),mx=a.length?a[0][1]:1;return a.length?'<h4>Adicionales instalados</h4>'+a.map(([k,v])=>`<div>${esc(k)} <b>${v}</b><div class=bar style="width:${v/mx*100}%"></div></div>`).join(''):''}
 async function rep(){try{R=(await api('servicios',$('d1').value,$('d2').value)).filter(s=>s[17]!='ANULADO')}catch(e){return say(e.message||e)}
  const by=i=>{const m={};R.forEach(s=>{const k=s[i]||'(vacío)';m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,10)},
  bars=(t,i)=>{const a=by(i),mx=a.length?a[0][1]:1;return '<h4>'+t+'</h4>'+a.map(([k,v])=>`<div>${esc(k)} <b>${v}</b><div class=bar style="width:${v/mx*100}%"></div></div>`).join('')},
  c=x=>R.filter(s=>s[14]==x).length;
- $('rr').innerHTML=`<div class=row style="margin-top:10px"><div class=kpi>${R.length}<small>servicios</small></div><div class=kpi>${c('Cobrado')}<small>cobrados</small></div><div class=kpi>${c('Por cobrar')}<small>por cobrar</small></div></div>`+bars('Por tipo de servicio',5)+bars('Por técnico',2)+bars('Por cliente (top 10)',3)+bars('Por plataforma',4)+bars('Por ciudad',8)}
+ $('rr').innerHTML=`<div class=row style="margin-top:10px"><div class=kpi>${R.length}<small>servicios</small></div><div class=kpi>${c('Cobrado')}<small>cobrados</small></div><div class=kpi>${c('Por cobrar')}<small>por cobrar</small></div></div>`+bars('Por tipo de servicio',5)+bars('Por técnico',2)+bars('Por cliente (top 10)',3)+bars('Por plataforma',4)+bars('Por ciudad',8)+adBars()}
 $('d1').onchange=$('d2').onchange=rep;
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const n=new Date(),r=b.dataset.r;
  if(r=='h')$('d1').value=$('d2').value=iso(n);else if(r=='m'){$('d1').value=iso(new Date(n.getFullYear(),n.getMonth(),1));$('d2').value=iso(n)}else{$('d1').value=iso(new Date(n.getFullYear(),n.getMonth()-1,1));$('d2').value=iso(new Date(n.getFullYear(),n.getMonth(),0))}rep()});
