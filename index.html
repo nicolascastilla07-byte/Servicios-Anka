@@ -15,11 +15,12 @@ button.s{padding:6px 10px;margin:6px 6px 0 0;border:1px solid #888;border-radius
 .c{display:inline-block;margin:4px 12px 4px 0;font-size:15px;color:#111}
 #t{position:fixed;bottom:16px;left:16px;right:16px;background:#14532d;color:#fff;padding:12px;border-radius:8px;display:none;text-align:center;z-index:8}
 #md{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}#md .box{background:#fff;border-radius:10px;padding:16px;max-width:420px;width:100%}
+nav button{padding:12px 2px;font-size:14px}
 </style></head><body><div id=js style="background:#b91c1c;color:#fff;padding:10px;font-size:14px">⚠ El JavaScript de esta página no se está ejecutando (o falló al cargar).</div>
-<header>Servicios Anka v9<small id=st></small><button class=s id=rl style="float:right;margin:0">↻</button></header>
+<header>Servicios Anka v10<small id=st></small><button class=s id=rl style="float:right;margin:0">↻</button></header>
 <div id=lg style="padding:14px"><label id=lul>URL de la implementación (termina en /exec)</label><input id=lu><label>Clave de acceso</label><input id=lk type=password><p id=le style="color:#b91c1c"></p><button class=p id=lb>Entrar</button></div>
 <div id=app style="display:none">
-<nav><button class=on data-s=a>Registrar</button><button data-s=b>Historial</button><button data-s=c>Reportes</button><button data-s=d>Stock</button></nav>
+<nav><button class=on data-s=a>Registrar</button><button data-s=b>Historial</button><button data-s=c>Reportes</button><button data-s=d>Stock</button><button data-s=tx>Transmisión</button></nav>
 <main>
 <section id=a class=on>
 <label>Cliente (escribe 3-4 letras)</label><input id=cli autocomplete=off><div id=cl class=list hidden></div><div id=cw></div>
@@ -43,11 +44,24 @@ button.s{padding:6px 10px;margin:6px 6px 0 0;border:1px solid #888;border-radius
 <section id=c><div class=row><div><label>Desde</label><input type=date id=d1></div><div><label>Hasta</label><input type=date id=d2></div></div>
 <button class=s data-r=h>Hoy</button><button class=s data-r=m>Este mes</button><button class=s data-r=p>Mes anterior</button><button class=s id=csv>Exportar CSV</button><div id=rr></div></section>
 <section id=d><input id=stq placeholder="Buscar en stock: IMEI, placa, modelo…"><div id=stk></div><div id=stl></div></section>
+<section id=tx>
+<label>Usuario / cliente (vacío = todos los de SERVER)</label>
+<input id=txc autocomplete=off placeholder="ej. tdem"><div id=txcl class=list hidden></div>
+<div class=row>
+<div><label>Sin transmitir hace más de</label><input id=txn type=number min=0 step=any value=1 inputmode=decimal></div>
+<div><label>Unidad</label><select id=txu><option value=1>Horas</option><option value=24 selected>Días</option></select></div>
+</div>
+<button class=p id=txb>Generar reporte</button>
+<p id=txr style="font-size:14px;color:#444"></p>
+<div id=txl class=list style="max-height:60vh" hidden></div>
+<button class=p id=txx style="background:#166534" hidden>Exportar a Excel</button>
+</section>
 </main></div>
 <datalist id=lveh></datalist><datalist id=lmod></datalist><datalist id=lchip></datalist><datalist id=lciu></datalist><div id=t></div>
 <div id=ed style="display:none;position:fixed;inset:0;background:#fff;z-index:7;overflow:auto;padding:12px"><div id=ef></div><button class=p id=es>Guardar cambios</button><button class=p id=ea style="background:#b45309">Anular</button><button class=p id=ex style="background:#b91c1c">Eliminar definitivamente</button><button class=p id=ec style="background:#555">Cerrar</button></div>
 <div id=md><div class=box><p id=mt></p><div class=row><button class=p id=mn>Cancelar</button><button class=p id=my>Aceptar</button></div></div></div>
 <script>window.onerror=function(m,s,l){var j=document.getElementById("js");if(j){j.style.display="block";j.textContent="⚠ Error en la página: "+m+" (línea "+l+")"}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 document.getElementById('js').style.display='none';
 const $=i=>document.getElementById(i),nn=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,''),
@@ -175,6 +189,29 @@ $('d1').onchange=$('d2').onchange=rep;
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const n=new Date(),r=b.dataset.r;
  if(r=='h')$('d1').value=$('d2').value=iso(n);else if(r=='m'){$('d1').value=iso(new Date(n.getFullYear(),n.getMonth(),1));$('d2').value=iso(n)}else{$('d1').value=iso(new Date(n.getFullYear(),n.getMonth()-1,1));$('d2').value=iso(new Date(n.getFullYear(),n.getMonth(),0))}rep()});
 $('csv').onclick=()=>{const t=[HD,...R].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='servicios_'+$('d1').value+'_a_'+$('d2').value+'.csv';a.click()};
+// --- transmisión (SERVER)
+let TX=[];
+const tfmt=h=>h===null?'Nunca transmitió':h<1?Math.round(h*60)+' min':h<48?(Math.round(h*10)/10)+' h':Math.floor(h/24)+' d '+Math.round(h%24)+' h';
+sug('txc','txcl',t=>t.length?D.cli.filter(c=>hit(c[0],t)):[],c=>{$('txc').value=c[0]},()=>{});
+$('txb').onclick=async()=>{
+ const u=$('txc').value.trim(),n=parseFloat($('txn').value),min=(isNaN(n)?0:n)*Number($('txu').value);
+ $('txb').disabled=true;$('txx').hidden=true;$('txl').hidden=true;$('txr').textContent='Consultando la plataforma…';
+ try{
+  const r=await tmo(api('transmision',u,min),90000,'La plataforma tardó demasiado en responder.');
+  TX=r.filas;
+  let s=r.total?TX.length+' de '+r.total+' equipos llevan más de '+$('txn').value+' '+$('txu').selectedOptions[0].text.toLowerCase()+' sin transmitir':'No hay equipos de plataforma SERVER para ese usuario en la hoja Dispositivos.';
+  if(r.faltan)s+=' · '+r.faltan+' equipos de la hoja no aparecen en SERVER (revisa su IMEI)';
+  $('txr').textContent=s;
+  $('txl').innerHTML=TX.slice(0,300).map(f=>`<div class=it><b>${esc(f[0]||'sin placa')}</b> · ${esc(tfmt(f[4]))}<small>IMEI ${esc(f[1])}${u?'':' · '+esc(f[2])}</small></div>`).join('')+(TX.length>300?'<div class=it><small>Se muestran 300 de '+TX.length+'. Exporta para ver todos.</small></div>':'');
+  $('txl').hidden=!TX.length;$('txx').hidden=!TX.length;
+ }catch(e){$('txr').textContent='';say(e.message||String(e))}
+ $('txb').disabled=false};
+$('txx').onclick=()=>{
+ const h=['Placa','IMEI','Cliente','Última transmisión','Horas sin transmitir','Tiempo sin transmitir'],
+ rows=TX.map(f=>[f[0],String(f[1]),f[2],f[3]||'Nunca',f[4]===null?'':f[4],tfmt(f[4])]),
+ nom='transmision_'+($('txc').value.trim()||'todos').replace(/[^\w-]+/g,'_')+'_'+iso(new Date());
+ if(typeof XLSX!=='undefined'){const ws=XLSX.utils.aoa_to_sheet([h].concat(rows));ws['!cols']=[{wch:12},{wch:18},{wch:24},{wch:20},{wch:20},{wch:20}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Transmisión');XLSX.writeFile(wb,nom+'.xlsx')}
+ else{const t=[h].concat(rows).map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download=nom+'.csv';a.click();toast('Excel no disponible: se descargó un CSV')}};
 if(typeof google!=='undefined')$('lu').style.display=$('lul').style.display='none';else $('lu').value=API;
 if(typeof google==='undefined'&&!API)K='';init();
 </script></body></html>
