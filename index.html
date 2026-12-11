@@ -17,7 +17,7 @@ button.s{padding:6px 10px;margin:6px 6px 0 0;border:1px solid #888;border-radius
 #md{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}#md .box{background:#fff;border-radius:10px;padding:16px;max-width:420px;width:100%}
 nav button{padding:12px 2px;font-size:14px}
 </style></head><body><div id=js style="background:#b91c1c;color:#fff;padding:10px;font-size:14px">⚠ El JavaScript de esta página no se está ejecutando (o falló al cargar).</div>
-<header>Servicios Anka v10<small id=st></small><button class=s id=rl style="float:right;margin:0">↻</button></header>
+<header>Servicios Anka v11<small id=st></small><button class=s id=rl style="float:right;margin:0">↻</button></header>
 <div id=lg style="padding:14px"><label id=lul>URL de la implementación (termina en /exec)</label><input id=lu><label>Clave de acceso</label><input id=lk type=password><p id=le style="color:#b91c1c"></p><button class=p id=lb>Entrar</button></div>
 <div id=app style="display:none">
 <nav><button class=on data-s=a>Registrar</button><button data-s=b>Historial</button><button data-s=c>Reportes</button><button data-s=d>Stock</button><button data-s=tx>Transmisión</button></nav>
@@ -45,7 +45,7 @@ nav button{padding:12px 2px;font-size:14px}
 <button class=s data-r=h>Hoy</button><button class=s data-r=m>Este mes</button><button class=s data-r=p>Mes anterior</button><button class=s id=csv>Exportar CSV</button><div id=rr></div></section>
 <section id=d><input id=stq placeholder="Buscar en stock: IMEI, placa, modelo…"><div id=stk></div><div id=stl></div></section>
 <section id=tx>
-<label>Usuario / cliente (vacío = todos los de SERVER)</label>
+<label>Usuario (vacío = todos los que tienen API key)</label>
 <input id=txc autocomplete=off placeholder="ej. tdem"><div id=txcl class=list hidden></div>
 <div class=row>
 <div><label>Sin transmitir hace más de</label><input id=txn type=number min=0 step=any value=1 inputmode=decimal></div>
@@ -192,15 +192,18 @@ $('csv').onclick=()=>{const t=[HD,...R].map(r=>r.map(c=>'"'+String(c).replace(/"
 // --- transmisión (SERVER)
 let TX=[];
 const tfmt=h=>h===null?'Nunca transmitió':h<1?Math.round(h*60)+' min':h<48?(Math.round(h*10)/10)+' h':Math.floor(h/24)+' d '+Math.round(h%24)+' h';
-sug('txc','txcl',t=>t.length?D.cli.filter(c=>hit(c[0],t)):[],c=>{$('txc').value=c[0]},()=>{});
+let TXC=[];
+const cargarTxc=async()=>{try{TXC=await api('clientesConKey')}catch(e){}};
+sug('txc','txcl',t=>(t.length?TXC.filter(n=>hit(n,t)):TXC).map(n=>[n,'']),c=>{$('txc').value=c[0]},()=>{});
+document.querySelector('nav button[data-s=tx]').addEventListener('click',()=>{if(!TXC.length)cargarTxc()});
 $('txb').onclick=async()=>{
  const u=$('txc').value.trim(),n=parseFloat($('txn').value),min=(isNaN(n)?0:n)*Number($('txu').value);
  $('txb').disabled=true;$('txx').hidden=true;$('txl').hidden=true;$('txr').textContent='Consultando la plataforma…';
  try{
   const r=await tmo(api('transmision',u,min),90000,'La plataforma tardó demasiado en responder.');
   TX=r.filas;
-  let s=r.total?TX.length+' de '+r.total+' equipos llevan más de '+$('txn').value+' '+$('txu').selectedOptions[0].text.toLowerCase()+' sin transmitir':'No hay equipos de plataforma SERVER para ese usuario en la hoja Dispositivos.';
-  if(r.faltan)s+=' · '+r.faltan+' equipos de la hoja no aparecen en SERVER (revisa su IMEI)';
+  let s=r.total?TX.length+' de '+r.total+' equipos llevan más de '+$('txn').value+' '+$('txu').selectedOptions[0].text.toLowerCase()+' sin transmitir':'La cuenta de ese usuario no tiene equipos.';
+  if(r.aviso)s+=' · '+r.aviso;
   $('txr').textContent=s;
   $('txl').innerHTML=TX.slice(0,300).map(f=>`<div class=it><b>${esc(f[0]||'sin placa')}</b> · ${esc(tfmt(f[4]))}<small>IMEI ${esc(f[1])}${u?'':' · '+esc(f[2])}</small></div>`).join('')+(TX.length>300?'<div class=it><small>Se muestran 300 de '+TX.length+'. Exporta para ver todos.</small></div>':'');
   $('txl').hidden=!TX.length;$('txx').hidden=!TX.length;
